@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Panda Baby – Snowflake Catch</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b1730;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;align-items:center;justify-content:center;height:100dvh}
+#app{position:relative;height:100dvh;width:100vw;max-width:calc(100dvh*9/16);max-height:calc(100vw*16/9);background:#cfe6ff;overflow:hidden;touch-action:none;box-shadow:0 0 60px rgba(0,0,0,.5)}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 0;pointer-events:none;z-index:5;transition:opacity .3s}
+.pill{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#27406b;font-weight:800;font-size:clamp(16px,5vw,22px);box-shadow:0 2px 10px rgba(60,100,160,.25)}
+.hud .sp{flex:1}
+.hidden{opacity:0;pointer-events:none!important}
+.icon-btn{position:absolute;z-index:20;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.65);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#27406b;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 10px rgba(60,100,160,.3)}
+.icon-btn svg{width:26px;height:26px}
+.icon-btn .off{display:none}
+.icon-btn.muted .on{display:none}.icon-btn.muted .off{display:block}
+#timerPill{margin-right:56px}
+.screen{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;transition:opacity .35s}
+#start{justify-content:flex-start;padding-top:12%}
+.logo{width:74%;max-height:30dvh;height:auto;object-fit:contain;display:block}
+.play{width:clamp(88px,26vw,120px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(145deg,#ff8fb8,#ff5c93);color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px rgba(255,92,147,.5),inset 0 2px 0 rgba(255,255,255,.5);animation:pulse 1.6s ease-in-out infinite}
+.play:active{transform:scale(.93)}
+.play svg{width:46%;height:46%;margin-left:6%}
+#start .play{margin-top:auto;margin-bottom:24%}
+@keyframes pulse{50%{transform:scale(1.08)}}
+#end{justify-content:center;background:rgba(20,40,80,.25)}
+.card{width:82%;padding:26px 22px 30px;border-radius:30px;background:rgba(255,255,255,.4);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1.5px solid rgba(255,255,255,.7);box-shadow:0 12px 40px rgba(40,70,130,.35);display:flex;flex-direction:column;align-items:center;gap:14px;color:#27406b;text-align:center}
+.card .logo{width:70%;max-height:16dvh}
+.big{font-size:clamp(52px,17vw,80px);font-weight:900;line-height:1;color:#ff5c93;text-shadow:0 2px 0 #fff}
+.best{font-weight:800;font-size:clamp(15px,4.5vw,20px)}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <div class="hud hidden" id="hud">
+    <div class="pill" aria-label="Score">⭐ <span id="score">0</span></div>
+    <div class="sp"></div>
+    <div class="pill" id="timerPill" aria-label="Time left">⏱ <span id="time">60</span></div>
+  </div>
+
+  <button class="icon-btn" id="mute" aria-label="Mute music" title="Mute / Unmute">
+    <svg class="on" viewBox="0 0 24 24" fill="currentColor"><path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+    <svg class="off" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 12a4.5 4.5 0 0 0-2.5-4v2.2l2.5 2.5V12zm2.5 0a6.8 6.8 0 0 1-.9 3.4l1.5 1.5A8.8 8.8 0 0 0 21 12a9 9 0 0 0-7-8.8v2.1A7 7 0 0 1 19 12zM4.3 3 3 4.3 7.7 9H3v6h4l5 5v-6.7l4.3 4.3a7 7 0 0 1-2.3 1.2v2.1a9 9 0 0 0 3.7-1.9l2 2 1.3-1.3L4.3 3zM12 4 9.9 6.1 12 8.2V4z"/></svg>
+  </button>
+
+  <div class="screen" id="start">
+    <img class="logo" id="logoStart" alt="Panda Baby" src="https://res.cloudinary.com/baynyqf7/image/upload/v1795837039/Panda_logo_new-01.png">
+    <button class="play" id="playBtn" aria-label="Play">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3.5v17a1 1 0 0 0 1.5.9l14-8.5a1 1 0 0 0 0-1.8l-14-8.5A1 1 0 0 0 6 3.5z"/></svg>
+    </button>
+  </div>
+
+  <div class="screen hidden" id="end">
+    <div class="card">
+      <img class="logo" id="logoEnd" alt="Panda Baby" src="https://res.cloudinary.com/baynyqf7/image/upload/v1795837039/Panda_logo_new-01.png">
+      <div class="big" id="finalScore">0</div>
+      <div class="best">🏆 <span id="bestScore">0</span></div>
+      <button class="play" id="replayBtn" aria-label="Replay">
+        <svg viewBox="0 0 24 24" fill="currentColor" style="margin:0"><path d="M12 5V2L7 6.5 12 11V8a5 5 0 1 1-5 5H5a7 7 0 1 0 7-8z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const app=$("app"),cv=$("game"),ctx=cv.getContext("2d");
+const CL="https://res.cloudinary.com/baynyqf7/image/upload/";
+const URLS={
+  panda:CL+"v1795838495/Cheerful_full-body_panda_character_cutout.png",
+  bg:CL+"v1796355060/Dreamy_Pastel_Winter_Wonderland.png",
+  products:[
+    CL+"v1796355342/Talc-2024.png",
+    CL+"v1796355334/Panda_shampoo_100ml-2024.png",
+    CL+"v1796355308/Panda_Baby_Olive_Cream_200ml_-_2024.png",
+    CL+"v1796355223/Rathmal_Soap_Pack_-_2025.png",
+    CL+"v1796355350/Delum_Soap_Pack_Front.png"
+  ],
+  music:"https://res.cloudinary.com/baynyqf7/video/upload/v1796356246/FDownload.app-1571475111147148-_320kbps.mp3"
+};
+
+/* ---------- image loading (CORS first, fallback without) ---------- */
+function loadImg(url){
+  return new Promise(res=>{
+    const go=cors=>{
+      const im=new Image();
+      if(cors) im.crossOrigin="anonymous";
+      im.onload=()=>res(im);
+      im.onerror=()=>cors?go(false):res(null);
+      im.src=url;
+    };
+    go(true);
+  });
+}
+const IMG={panda:null,bg:null,products:[]};
+loadImg(URLS.panda).then(i=>IMG.panda=i);
+loadImg(URLS.bg).then(i=>IMG.bg=i);
+// index 3 = Rathmal Soap Pack, index 4 = Delum Soap Pack -> rendered larger
+URLS.products.forEach((u,i)=>loadImg(u).then(im=>{if(im)IMG.products.push({im:im,big:i>=3})}));
+["logoStart","logoEnd"].forEach(id=>$(id).addEventListener("error",e=>e.target.style.display="none"));
+
+/* ---------- audio ---------- */
+const bgm=new Audio(URLS.music);
+bgm.loop=true;bgm.preload="auto";bgm.volume=.5;
+let muted=false,actx=null;
+function ensureAudio(){
+  try{
+    if(!actx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)actx=new AC();}
+    if(actx&&actx.state==="suspended")actx.resume();
+  }catch(e){}
+}
+function tone(freq,start,dur,type,vol){
+  if(!actx||muted)return;
+  try{
+    const t=actx.currentTime+start,o=actx.createOscillator(),g=actx.createGain();
+    o.type=type;o.frequency.value=freq;
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(vol,t+.01);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g);g.connect(actx.destination);
+    o.start(t);o.stop(t+dur+.05);
+  }catch(e){}
+}
+const chime=()=>{tone(1318,0,.25,"sine",.12);tone(1760,.07,.3,"sine",.09)};
+const bonusChime=()=>{[523,659,784,1047,1318].forEach((f,i)=>tone(f,i*.07,.35,"triangle",.14))};
+$("mute").addEventListener("click",()=>{
+  muted=!muted;
+  bgm.muted=muted;
+  $("mute").classList.toggle("muted",muted);
+  $("mute").setAttribute("aria-label",muted?"Unmute music":"Mute music");
+});
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)bgm.pause();
+  else if(state==="play"||state==="menu"&&started)bgm.play().catch(()=>{});
+});
+
+/* ---------- sizing ---------- */
+let W=360,H=640,S=1,DPR=1;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=app.clientWidth;H=app.clientHeight;S=W/360;
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize",resize);
+if(window.ResizeObserver)new ResizeObserver(resize).observe(app);
+resize();
+
+/* ---------- snowflake sprite ---------- */
+const flake=document.createElement("canvas");flake.width=flake.height=96;
+(function(){
+  const c=flake.getContext("2d");c.translate(48,48);
+  const g=c.createRadialGradient(0,0,2,0,0,46);
+  g.addColorStop(0,"rgba(255,255,255,.95)");g.addColorStop(.35,"rgba(190,225,255,.45)");g.addColorStop(1,"rgba(190,225,255,0)");
+  c.fillStyle=g;c.beginPath();c.arc(0,0,46,0,7);c.fill();
+  c.strokeStyle="#fff";c.lineCap="round";c.shadowColor="#9fd0ff";c.shadowBlur=8;
+  for(let i=0;i<6;i++){
+    c.save();c.rotate(i*Math.PI/3);
+    c.lineWidth=3.2;c.beginPath();c.moveTo(0,0);c.lineTo(0,-30);c.stroke();
+    c.lineWidth=2.4;c.beginPath();c.moveTo(0,-17);c.lineTo(-8,-25);c.moveTo(0,-17);c.lineTo(8,-25);c.stroke();
+    c.restore();
+  }
+})();
+
+/* ---------- state ---------- */
+let state="menu",started=false;
+let score=0,timeLeft=60,spawnF=0,spawnP=3,lastT=0;
+let items=[],parts=[],pops=[];
+const HOP_DUR=.34;let hop=0; // seconds remaining of the panda hop
+let px=180,target=180,keyDir=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+function pandaRect(){
+  let pw=W*.26,ph=pw*1.5;
+  if(IMG.panda)ph=pw*IMG.panda.naturalHeight/IMG.panda.naturalWidth;
+  return{pw,ph,py:H-ph-H*.02};
+}
+
+function burst(x,y,n,big){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*6.283,sp=rnd(60,big?320:200)*S;
+    parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-40*S,life:rnd(.4,.8),max:.8,r:rnd(1.5,big?4.5:3)*S,c:big?(Math.random()<.5?"#ffd54a":"#ff8fb8"):"#d9efff"});
+  }
+}
+
+function spawnFlake(){
+  const s=rnd(22,36)*S;
+  items.push({k:"f",x:rnd(s,W-s),y:-s,s,vy:rnd(85,150)*S*(H/640>1.3?1.2:1),ph:rnd(0,6.28),dr:rnd(10,30)*S,rot:rnd(0,6.28),vr:rnd(-1.2,1.2)});
+}
+function spawnProduct(){
+  if(!IMG.products.length)return;
+  const pick=IMG.products[Math.floor(Math.random()*IMG.products.length)];
+  const im=pick.im;
+  const w=W*(pick.big?rnd(.18,.21):rnd(.13,.16)),h=w*im.naturalHeight/im.naturalWidth;
+  items.push({k:"p",im,x:rnd(w/2,W-w/2),y:-h,w,h,s:Math.max(w,h)/2,vy:rnd(95,130)*S,ph:rnd(0,6.28),dr:rnd(8,18)*S,rot:0});
+}
+
+/* ---------- flow ---------- */
+function startGame(){
+  ensureAudio();
+  score=0;timeLeft=60;spawnF=.2;spawnP=2.5;items=[];parts=[];pops=[];hop=0;
+  px=target=W/2;
+  $("score").textContent="0";$("time").textContent="60";
+  $("start").classList.add("hidden");$("end").classList.add("hidden");
+  $("hud").classList.remove("hidden");
+  state="play";started=true;
+  bgm.muted=muted;
+  const p=bgm.play();if(p&&p.catch)p.catch(()=>{});
+}
+function endGame(){
+  state="end";
+  let best=0;
+  try{best=parseInt(localStorage.getItem("pandaBabyBest")||"0",10)||0;}catch(e){}
+  if(score>best){best=score;try{localStorage.setItem("pandaBabyBest",String(best));}catch(e){}}
+  $("finalScore").textContent=score;$("bestScore").textContent=best;
+  $("hud").classList.add("hidden");$("end").classList.remove("hidden");
+}
+$("playBtn").addEventListener("click",startGame);
+$("replayBtn").addEventListener("click",startGame);
+
+/* ---------- input ---------- */
+function setTarget(e){const r=app.getBoundingClientRect();target=e.clientX-r.left;}
+app.addEventListener("pointerdown",e=>{if(state==="play")setTarget(e)});
+app.addEventListener("pointermove",e=>{if(state==="play")setTarget(e)});
+app.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
+window.addEventListener("keydown",e=>{
+  if(e.key==="ArrowLeft")keyDir=-1;else if(e.key==="ArrowRight")keyDir=1;
+});
+window.addEventListener("keyup",e=>{
+  if((e.key==="ArrowLeft"&&keyDir<0)||(e.key==="ArrowRight"&&keyDir>0))keyDir=0;
+});
+
+/* ---------- update ---------- */
+function update(dt){
+  const {pw,ph,py}=pandaRect();
+  if(keyDir)target+=keyDir*W*1.2*dt;
+  target=Math.max(pw/2,Math.min(W-pw/2,target));
+  px+=(target-px)*Math.min(1,dt*14);
+  if(hop>0)hop=Math.max(0,hop-dt);
+
+  if(state==="play"){
+    timeLeft-=dt;
+    if(timeLeft<=0){timeLeft=0;$("time").textContent="0";endGame();}
+    else{const t=Math.ceil(timeLeft);if(String($("time").textContent)!==String(t))$("time").textContent=t;}
+    spawnF-=dt;if(spawnF<=0){spawnFlake();spawnF=rnd(.4,.75);}
+    spawnP-=dt;if(spawnP<=0){spawnProduct();spawnP=rnd(3.5,5.5);}
+  }
+
+  // generous catch zone: head/torso area, widened
+  const zx0=px-pw*.62,zx1=px+pw*.62,zy0=py-ph*.04,zy1=py+ph*.6;
+  for(let i=items.length-1;i>=0;i--){
+    const it=items[i];
+    it.y+=it.vy*dt;it.ph+=dt*1.6;it.x+=Math.sin(it.ph)*it.dr*dt;
+    if(it.k==="f")it.rot+=it.vr*dt;else it.rot=Math.sin(it.ph)*.12;
+    const cy=it.k==="p"?it.y+it.h/2:it.y,r=it.s*.5;
+    if(state==="play"&&it.x>zx0-r&&it.x<zx1+r&&cy>zy0-r&&cy<zy1){
+      if(it.k==="f"){score+=10;burst(it.x,cy,10,false);chime();}
+      else{score+=50;burst(it.x,cy,32,true);bonusChime();pops.push({x:it.x,y:cy,life:1.1});hop=HOP_DUR;}
+      $("score").textContent=score;
+      items.splice(i,1);continue;
+    }
+    if(it.y>H+it.s*2)items.splice(i,1);
+  }
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];p.life-=dt;
+    if(p.life<=0){parts.splice(i,1);continue;}
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*S*dt;
+  }
+  for(let i=pops.length-1;i>=0;i--){
+    const p=pops[i];p.life-=dt;p.y-=70*S*dt;
+    if(p.life<=0)pops.splice(i,1);
+  }
+}
+
+/* ---------- draw ---------- */
+function drawBg(){
+  const im=IMG.bg;
+  if(!im){
+    const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#cfe6ff");g.addColorStop(1,"#f4e6ff");
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);return;
+  }
+  const sc=Math.max(W/im.naturalWidth,H/im.naturalHeight);
+  const dw=im.naturalWidth*sc,dh=im.naturalHeight*sc;
+  ctx.drawImage(im,(W-dw)/2,(H-dh)/2,dw,dh);
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  drawBg();
+
+  for(const it of items){
+    if(it.k==="f"){
+      ctx.save();ctx.translate(it.x,it.y);ctx.rotate(it.rot);
+      ctx.drawImage(flake,-it.s*1.5,-it.s*1.5,it.s*3,it.s*3);
+      ctx.restore();
+    }else{
+      ctx.save();ctx.translate(it.x,it.y+it.h/2);ctx.rotate(it.rot);
+      ctx.shadowColor="rgba(255,255,255,.9)";ctx.shadowBlur=14*S;
+      ctx.drawImage(it.im,-it.w/2,-it.h/2,it.w,it.h);
+      ctx.restore();
+    }
+  }
+
+  const {pw,ph,py}=pandaRect();
+  if(IMG.panda){
+    // hop: smooth sine arc, scaled from the feet; draw-only so the catch zone never moves
+    const s=hop>0?Math.sin((1-hop/HOP_DUR)*Math.PI):0;
+    ctx.save();
+    ctx.translate(px,py+ph-24*S*s);
+    ctx.scale(1-.04*s,1+.06*s);
+    ctx.drawImage(IMG.panda,-pw/2,-ph,pw,ph);
+    ctx.restore();
+  }
+
+  for(const p of parts){
+    ctx.globalAlpha=Math.max(0,p.life/p.max);
+    ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  for(const p of pops){
+    const a=Math.min(1,p.life*2),sc=1+Math.max(0,p.life-.8)*2;
+    ctx.save();ctx.globalAlpha=a;ctx.translate(p.x,p.y);ctx.scale(sc,sc);
+    ctx.font="900 "+Math.round(34*S)+"px system-ui,sans-serif";
+    ctx.textAlign="center";ctx.lineWidth=6*S;ctx.lineJoin="round";
+    ctx.strokeStyle="#ff5c93";ctx.strokeText("+50",0,0);
+    ctx.fillStyle="#fff";ctx.fillText("+50",0,0);
+    ctx.restore();
+  }
+}
+
+/* ---------- loop ---------- */
+function frame(t){
+  const dt=Math.min(.05,(t-(lastT||t))/1000);lastT=t;
+  update(dt);draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
